@@ -100,6 +100,13 @@ A payload also satisfies the corroboration bar in
 `references/falsification.md` on its own, so pulling bodies first converts
 verdicts that would have been interpretive into evidenced ones.
 
+## Keep each browser call short, and its output plain
+
+Two limits of browser-automation JS tools show up on a real run:
+
+- **Per-call timeout.** One JS call can time out (around 45 seconds is common) and freeze the tab while it does. Paging the execution log for several connectors in one call can hit it. Pull one connector's log per call, keep the results on `window`, and run follow-up analysis in later calls against what's already loaded.
+- **Output filters.** Some tools refuse to return output that looks like cookies or query strings, so a response body full of URLs, or a stringified object, can come back blocked. Return only the fields you need, and strip URL-like text before returning, e.g. `str.replace(/[^\w\s%:.,;()-]/g, '')`.
+
 ## Batching across many connectors
 
 A workspace can easily have 50–100+ connectors. Fetching health metrics for
