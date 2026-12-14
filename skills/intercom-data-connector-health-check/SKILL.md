@@ -10,9 +10,9 @@ description: >
   connector call actually resolved a customer's question. Also trigger on
   "watch item connector", "has this connector graduated", or investigating a
   spike or drop in a connector's execution volume. Consult it BEFORE pulling
-  health metrics from Intercom's UI-only endpoints — the technique (batched
-  fetches, output-truncation workarounds, conversation-level auditing via
-  subagents) isn't obvious, and checking `success_rate` alone misses the
+  connector health data — the technique (one scripted pull of the execution
+  log from the Intercom CLI, then conversation-level auditing via subagents)
+  isn't obvious, and checking `success_rate` alone misses the
   failure mode that matters most: the call succeeds, but the answer is wrong.
   Every run of this skill ends by publishing a single self-contained,
   actionable HTML report (priority actions first, then per-connector detail)
@@ -29,8 +29,8 @@ that gap is what this skill exists to close.
 
 ## The core problem this skill solves
 
-Intercom's connector health dashboard is UI-only — there's no CLI or public
-API for it — and even once you can pull the metrics, they only prove the
+Intercom's connector health dashboard only exists in the UI, and the
+execution log behind it (available from the CLI) only proves the
 *call* succeeded, not that the *answer* was good. Two failure modes hide
 behind a green "healthy" status:
 
@@ -48,11 +48,14 @@ conversations.
 
 ## Prerequisites
 
-- An authenticated browser session on the Intercom workspace, via a browser
-  automation tool such as Claude in Chrome. There is no way to pull health
-  metrics headlessly — see `references/endpoints-and-technique.md` for why,
-  and for the exact endpoints and a batching pattern that works around
-  Intercom's per-request pagination and payload limits.
+- The Intercom CLI, signed in to the workspace. It reads the connector list,
+  every connector's execution log (with request and response bodies) and the
+  transcripts, which is everything the audit needs — see
+  `references/cli-first-gathering.md`.
+- Only if you need Intercom's own healthy/degraded label, or the CLI isn't
+  available: an authenticated browser session on the workspace, via a browser
+  automation tool such as Claude in Chrome. `references/endpoints-and-technique.md`
+  has the endpoints and a batching pattern for that route.
 - Your workspace's `app_id` (the slug in your Intercom URLs, e.g.
   `app.intercom.com/a/apps/<app_id>/...`).
 - A local state file for this workspace, kept **outside this repo**. **This
@@ -76,15 +79,17 @@ starting cold.
 
 ### 1. Pull the full connector list and 24h health for all of them
 
-Fetch every connector's `id`/`name`/`state`, then fan out health-metric
-requests across all of them with a small concurrency pool (Intercom will
-throttle a fully serial loop into uselessness, and a fully unbounded one into
-rate limits). Exact endpoints, request shapes, and the JS-tool output-slicing
-workaround for building a CSV from a long-running browser session are in
-`references/endpoints-and-technique.md` — read that before writing any fetch
-code.
+Run `scripts/gather.py <app_id>`. In one read-only step it lists every
+connector, pulls each one's execution log for the window, and writes an
+inventory (state, usage, executions, success rate, latency), every failed
+execution, and — for your watch items — the response bodies, a per-conversation
+payload digest and the transcripts. On a workspace with over a hundred
+connectors it takes well under a minute. `references/cli-first-gathering.md`
+explains what it writes, how to choose the digest fields, and the few things
+it can't see. Without the CLI, the browser route in
+`references/endpoints-and-technique.md` gets the same data more slowly.
 
-Save the result as a CSV. This gives you a point-in-time inventory: which
+The inventory is a delimited file. This gives you a point-in-time inventory: which
 connectors are `draft` vs `live`, which have `usage: fin` (Fin can actually
 call them) vs some other usage type, and which tripped `degraded` or
 `unhealthy` in the lookback window.
