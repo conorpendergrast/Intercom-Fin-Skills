@@ -95,9 +95,9 @@ call succeeds.
 - Trying to work out whether a "successful" connector call actually resolved
   a customer's question
 
-**What it does:** It pulls connector health metrics via Intercom's UI-only
-endpoints (with a batching pattern and output-truncation workaround for
-browser automation), triages failures against a catalogue of recurring
+**What it does:** It gathers the connector inventory, execution log,
+payloads and transcripts in one read-only step from the Intercom CLI (with a
+browser route for the few figures only the UI has), triages failures against a catalogue of recurring
 failure signatures (auth/permission rejections, request-validation gaps,
 timeouts, latency false positives), and — the part health metrics alone can
 never do — audits real conversations to judge whether Fin actually used a

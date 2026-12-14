@@ -1,15 +1,20 @@
 # Endpoints and batching technique
 
-## Why this has to run through a browser, not the API or CLI
+## When you need the browser route at all
 
-Data-connector health metrics live behind Intercom's authenticated product UI
-at `app.intercom.com`. As of writing, they are not exposed by the public
-Intercom API, and the Intercom CLI's connector commands only return
-config-level fields like `state` — no execution counts, success rates, or
-failure logs. That means this workflow requires a real, logged-in browser
-session (e.g. via Claude in Chrome or an equivalent browser-automation tool)
-that can make same-origin `fetch()` calls from an `app.intercom.com` tab. A
-headless cron job or a plain API client cannot do this part.
+**Try the CLI first.** The Intercom CLI reads the connector list and every
+connector's execution log, bodies included, from the public API — see
+`cli-first-gathering.md` and `scripts/gather.py`. That covers execution
+counts, success rates, failures and payloads without a browser.
+
+What stays behind Intercom's authenticated product UI at `app.intercom.com`
+is the health dashboard's own summary: the `overall_status` label (which
+weighs latency as well as success), its latency percentiles, and draft
+connectors the public API doesn't list. For those, or when the CLI isn't
+available, you need a real, logged-in browser session (e.g. via Claude in
+Chrome or an equivalent browser-automation tool) that can make same-origin
+`fetch()` calls from an `app.intercom.com` tab. A headless job cannot do
+this part.
 
 If you're using a browser-pairing tool that can connect to multiple browser
 profiles, always confirm you're on the right one explicitly (by whatever

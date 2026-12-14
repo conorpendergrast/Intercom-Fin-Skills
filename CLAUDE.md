@@ -20,7 +20,7 @@ Each lives in `skills/<name>/`:
 - **`fin-procedure-builder`** — writes Procedure YAML from templates, uploads it with the Intercom CLI, and previews it with Claude in Chrome.
 - **`intercom-procedure-trigger-optimiser`** — sharpens a Procedure's description and start / do-not-start lists to cut misfires.
 - **`intercom-bulk-article-updates`** — safely reads, edits, and bulk-updates Help Center article bodies without corrupting them or losing progress.
-- **`intercom-data-connector-health-check`** — audits data connector health metrics AND whether connectors actually help customers (not just HTTP success), via UI-only endpoints and conversation-level auditing.
+- **`intercom-data-connector-health-check`** — audits data connector health metrics AND whether connectors actually help customers (not just HTTP success), via the Intercom CLI's execution log and conversation-level auditing.
 
 The `README.md` documents each for end users; keep it in sync when you add or rename a skill.
 
