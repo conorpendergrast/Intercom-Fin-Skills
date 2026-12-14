@@ -97,6 +97,14 @@ an optimisation, it is what keeps the audit honest:
 If your skill's prior runs recorded a standing "we can't see payloads" blind
 spot, treat that as a claim to re-test, not a constraint to design around.
 
+### Digest the fields the automation actually reads
+
+A payload digest that leaves out a field can't corroborate anything about that field. When you condense response bodies for readers, find out which fields the calling Procedure or Skill actually uses, by reading its steps or a few of Fin's replies, and make sure the digest carries them. Generic summaries tend to pick the obvious headline fields: a pricing connector's base and weekend rates, say. The Procedure may only ever read a nested field such as a per-platform markup. If the digest misses that field, every reader has to fall back on "the customer confirmed it", and verdicts that the payload could have settled come back interpretive.
+
+### Don't let the transcript tell you when a connector ran
+
+A connector call can show in the transcript as a `custom_action_started` / `custom_action_finished` pair, but not every call does. The execution log has calls with no matching part at all. Take the list of calls per conversation from the execution log, with times and identifiers, and hand it to each reader with the transcript. A reader given only the transcript will miss calls, and may report that Fin ignored data it never fetched, or that a connector didn't fire when it did.
+
 ## Falsify before you report
 
 Every fault verdict goes through `references/falsification.md` before it
